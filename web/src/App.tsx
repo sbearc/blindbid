@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatEther, parseEther, parseEventLogs,
   createPublicClient,
   createWalletClient,
@@ -69,6 +69,61 @@ declare global {
 }
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+
+/* Shader hero — vault glow, written in-house (Scrolltide mechanism reference:
+   dependency-free, pauses off-screen). Amber seal light over off-black grain. */
+function ShaderHero() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current; if (!canvas) return;
+    const gl = canvas.getContext("webgl"); if (!gl) return;
+    const vs = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
+    const fs = `precision mediump float;uniform float t;uniform vec2 r;uniform vec2 m;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      void main(){vec2 uv=(gl_FragCoord.xy-.5*r)/min(r.x,r.y);
+      vec2 c=vec2(.55,.28)+.08*vec2(sin(t*.21),cos(t*.17))+(m-.5)*.12;
+      float d=length(uv-c);
+      float ring=smoothstep(.012,.0,abs(d-.34))*.9;
+      float glow=exp(-d*3.2)*.55;
+      float slash=smoothstep(.014,.0,abs((uv.x-c.x)+(uv.y-c.y)))*step(d,.34)*.8;
+      vec3 col=vec3(.063,.063,.078);
+      col+=vec3(.91,.64,.24)*(ring+slash+glow*.55);
+      col+=vec3(.04,.035,.03)*exp(-length(uv-vec2(-.7,-.4))*2.2);
+      col+=(hash(gl_FragCoord.xy)-.5)*.028;
+      gl_FragColor=vec4(col,1.);}`;
+    const sh=(ty:number,src:string)=>{const o=gl.createShader(ty)!;gl.shaderSource(o,src);gl.compileShader(o);return o;};
+    const prog=gl.createProgram()!;
+    gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));
+    gl.linkProgram(prog);gl.useProgram(prog);
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const uT=gl.getUniformLocation(prog,"t"),uR=gl.getUniformLocation(prog,"r"),uM=gl.getUniformLocation(prog,"m");
+    let mx=.5,my=.5,raf=0,visible=true;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const resize=()=>{const dpr=Math.min(devicePixelRatio||1,1.5);
+      canvas.width=canvas.clientWidth*dpr;canvas.height=canvas.clientHeight*dpr;
+      gl.viewport(0,0,canvas.width,canvas.height);};
+    resize();addEventListener("resize",resize);
+    const move=(e:PointerEvent)=>{mx=e.clientX/innerWidth;my=1-e.clientY/innerHeight;};
+    addEventListener("pointermove",move);
+    const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;});
+    io.observe(canvas);
+    const start=performance.now();
+    const frame=()=>{raf=requestAnimationFrame(frame);
+      if(!visible&&!reduced)return;
+      gl.uniform1f(uT,reduced?8:(performance.now()-start)/1000);
+      gl.uniform2f(uR,canvas.width,canvas.height);gl.uniform2f(uM,mx,my);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      if(reduced)cancelAnimationFrame(raf);};
+    frame();
+    return ()=>{cancelAnimationFrame(raf);io.disconnect();
+      removeEventListener("resize",resize);removeEventListener("pointermove",move);};
+  },[]);
+  return <canvas ref={ref} className="shader-hero" aria-hidden="true" />;
+}
 
 export default function App() {
   const [contractInput, setContractInput] = useState(ENV_ADDRESS);
@@ -354,8 +409,24 @@ export default function App() {
   })();
 
   return (
-    <main className="wrap">
+    <>
+    <nav className="navbar">
+      <a className="brand" href="#top">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#e8a33d" /><path d="M32 60c8-13 18-19 28-19s20 6 28 19c-8 13-18 19-28 19s-20-6-28-19Z" fill="none" stroke="#101014" strokeWidth="5" /><line x1="34" y1="86" x2="86" y2="34" stroke="#101014" strokeWidth="7" strokeLinecap="round" /></svg>
+        BlindBid
+      </a>
+      <div className="nav-links">
+        <a href="#tender">Tender</a><a href="#bid">Sealed Bid</a>
+        <a href="#reveal">Reveal</a><a href="#create">Create</a>
+        <a href="https://github.com/sbearc/blindbid" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <button className="primary nav-connect" onClick={connect} disabled={busy}>
+        {account ? short(account) : "Connect Wallet"}
+      </button>
+    </nav>
+    <main className="wrap" id="top">
       <header>
+        <ShaderHero />
         <svg className="seal-mark" viewBox="0 0 120 120" role="img" aria-label="BlindBid seal — seen by no one">
           <circle cx="60" cy="60" r="54" fill="#e8a33d" />
           <circle cx="60" cy="60" r="44" fill="none" stroke="#101014" strokeWidth="2" strokeDasharray="3 5" />
@@ -381,7 +452,7 @@ export default function App() {
         <span>losing bids <b>never opened</b></span>
       </div>
 
-      <section className="card">
+      <section className="card" id="tender">
         <h2><span className="step">01</span>Tender</h2>
         <label>
           BlindBid contract address (BSC testnet)
@@ -411,7 +482,7 @@ export default function App() {
         <button onClick={refresh} disabled={busy || !contract}>Refresh</button>
       </section>
 
-      <section className="card">
+      <section className="card" id="bid">
         <h2><span className="step">02</span>Submit Sealed Bid</h2>
         <p className="muted">
           Your amount is encrypted in your browser with Zama FHE. Only ciphertext + proof
@@ -437,7 +508,7 @@ export default function App() {
         {myBidClear && <p className="ok">{myBidClear}</p>}
       </section>
 
-      <section className="card">
+      <section className="card" id="reveal">
         <h2><span className="step">03</span>Finalize &amp; Reveal</h2>
         <p className="muted">
           After the deadline, anyone can finalize. The contract computes the lowest valid
@@ -458,7 +529,7 @@ export default function App() {
         {result && <p className="result">{result}</p>}
       </section>
 
-      <section className="card">
+      <section className="card" id="create">
         <h2><span className="step">04</span>Create Your Tender</h2>
         <p className="muted">
           Set a budget cap and deadline, escrow the budget in tBNB. The winner is paid
@@ -478,6 +549,17 @@ export default function App() {
 
       {status && <p className="status">{status}</p>}
 
+
+      <section className="cta">
+        <h2>Run a tender nobody can peek at.</h2>
+        <p>Escrow the budget, collect sealed bids, reveal only the winner.
+           Live on BSC testnet — the demo tender above is real.</p>
+        <div className="row">
+          <a className="cta-primary" href="#create">Create your tender</a>
+          <a className="cta-ghost" href="https://github.com/sbearc/blindbid" target="_blank" rel="noreferrer">Read the code</a>
+        </div>
+      </section>
+
       <footer>
         <h3>What stays secret, what is public</h3>
         <ul>
@@ -487,5 +569,6 @@ export default function App() {
         </ul>
       </footer>
     </main>
+    </>
   );
 }

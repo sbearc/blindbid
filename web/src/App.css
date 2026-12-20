@@ -100,3 +100,38 @@ code{font-family:"JetBrains Mono",monospace;background:var(--panel);
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}}
+
+/* navbar — sticky ledger bar (navbar.gallery mechanism: brand left, links center, action right) */
+.navbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:28px;
+  padding:12px clamp(20px,4vw,44px);background:rgba(16,16,20,.86);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--paper);
+  font-weight:700;font-size:19px;letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.nav-links{display:flex;gap:24px;margin-left:auto}
+.nav-links a{color:var(--ash);text-decoration:none;font-size:15px;
+  transition:color .2s var(--ease)}
+.nav-links a:hover{color:var(--seal)}
+.nav-connect{padding:9px 16px;min-height:42px;font-size:14px}
+@media(max-width:767px){.nav-links{display:none}.nav-connect{margin-left:auto}}
+
+/* shader hero — canvas behind header, content above */
+header{isolation:isolate;padding:clamp(2.5rem,7vw,5rem) clamp(20px,4vw,44px);
+  margin:0 calc(-1*clamp(20px,4vw,44px)) clamp(2rem,5vw,3.5rem);
+  border-bottom:1px solid var(--line);overflow:hidden}
+.shader-hero{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+html{scroll-behavior:smooth}
+.card{scroll-margin-top:84px}
+
+/* CTA — one conversion, ledger style (cta.gallery mechanism) */
+.cta{border-top:1px solid var(--line);padding:56px 0 8px;text-align:left}
+.cta h2{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.03em;
+  line-height:1.05;margin:0 0 16px;max-width:18ch}
+.cta p{color:var(--ash);line-height:1.65;max-width:56ch;margin:0 0 26px}
+.cta-primary,.cta-ghost{display:inline-flex;align-items:center;min-height:52px;
+  padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:650;
+  transition:background .2s var(--ease),border-color .2s var(--ease)}
+.cta-primary{background:var(--seal);color:var(--vault)}
+.cta-primary:hover{background:#f0b154}
+.cta-ghost{border:1px solid var(--line);color:var(--paper)}
+.cta-ghost:hover{border-color:var(--ash)}
