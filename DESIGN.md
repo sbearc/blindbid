@@ -75,3 +75,6 @@ No emojis in UI. No Inter. No pure black. No neon/glow/gradient text.
 No centered hero. No 3-column equal cards. No fabricated metrics or
 statistics — only real chain data. No AI copy clichés ("seamless",
 "unleash", "next-gen"). No filler scroll hints. No overlapping elements.
+
+## Update 2026-12-20 — navbar + shader hero + CTA
+References (web-design-references skill): navbar.gallery mechanism (brand left, links center, connect right, sticky blur bar), Scrolltide shaders mechanism (dependency-free shader hero, pauses off-screen — fragment shader written in-house, amber seal ring+slash glow over vault grain, pointer-reactive, reduced-motion static frame), cta.gallery mechanism (one conversion block before footer). Identity unchanged: Sealed Vault palette/type.
