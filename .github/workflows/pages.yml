@@ -33,7 +33,8 @@ jobs:
       - run: npm ci
       - name: Build demo (BSC testnet demo tender)
         env:
-          VITE_BLINDBID_ADDRESS: "0xd91878A03fc885c5Bf4851a9088e663f6824fd2F"
+          VITE_BLINDBID_ADDRESS: "0xAEB8072dA146e059701028d5141948907066B936"
+          VITE_FACTORY_ADDRESS: "0xb35300df89d0cc893b62187750b19d76888f8d18"
         run: npx vite build --base=/blindbid/
       - uses: actions/upload-pages-artifact@v3
         with:
