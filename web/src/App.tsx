@@ -91,7 +91,7 @@ export default function App() {
       setStatus("");
     } catch {
       setTender(null);
-      setStatus("Kontrak tidak terbaca di BSC testnet. Cek alamatnya, atau deploy dulu.");
+      setStatus("Contract not readable on BSC testnet. Check the address, or deploy first.");
     }
   }, [contract, publicClient]);
 
@@ -101,7 +101,7 @@ export default function App() {
 
   async function connect() {
     if (!window.ethereum) {
-      setStatus("Wallet tidak ditemukan. Install MetaMask / Rabby lalu refresh.");
+      setStatus("No wallet found. Install MetaMask / Rabby, then refresh.");
       return;
     }
     try {
@@ -130,7 +130,7 @@ export default function App() {
       setAccount(accounts[0] as Address);
       setStatus("");
     } catch (e) {
-      setStatus(`Connect gagal: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Connect failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -156,19 +156,19 @@ export default function App() {
     if (!contract || !account) return;
     const amount = Number(bidAmount);
     if (!Number.isInteger(amount) || amount <= 0) {
-      setStatus("Bid harus bilangan bulat positif (unit USDT).");
+      setStatus("Bid must be a positive whole number (USDT units).");
       return;
     }
     setBusy(true);
     try {
       const { walletClient, sdk } = walletAndSdk();
-      setStatus("Mengenkripsi bid dengan Zama FHE di browser…");
+      setStatus("Encrypting your bid with Zama FHE in your browser…");
       const { encryptedValues, inputProof } = await sdk.encrypt({
         values: [{ value: BigInt(amount), type: "euint32" }],
         contractAddress: contract,
         userAddress: account,
       });
-      setStatus("Mengirim sealed bid ke BSC testnet…");
+      setStatus("Submitting sealed bid to BSC testnet…");
       const hash = await walletClient.writeContract({
         address: contract,
         abi: ABI,
@@ -176,11 +176,11 @@ export default function App() {
         args: [encryptedValues[0] as Hex, inputProof],
       });
       await publicClient.waitForTransactionReceipt({ hash });
-      setStatus(`Sealed bid terkirim. Tx ${short(hash)} — nominalmu tidak terlihat siapa pun.`);
+      setStatus(`Sealed bid submitted. Tx ${short(hash)} — your amount is visible to no one.`);
       setBidAmount("");
       await refresh();
     } catch (e) {
-      setStatus(`Gagal: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -191,17 +191,17 @@ export default function App() {
     setBusy(true);
     try {
       const { walletClient } = walletAndSdk();
-      setStatus("Finalize: kontrak memilih pemenang di atas ciphertext…");
+      setStatus("Finalizing: the contract selects the winner over ciphertext…");
       const hash = await walletClient.writeContract({
         address: contract,
         abi: ABI,
         functionName: "finalize",
       });
       await publicClient.waitForTransactionReceipt({ hash });
-      setStatus("Finalized. Klik Reveal Winner untuk membuka hasil secara publik.");
+      setStatus("Finalized. Click Reveal Winner to open the result publicly.");
       await refresh();
     } catch (e) {
-      setStatus(`Gagal: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -225,7 +225,7 @@ export default function App() {
       ]);
       const has = clearValues[hasWinner as Hex];
       if (!has) {
-        setResult("Tidak ada pemenang — semua bid di atas budget cap. Bid kalah tetap rahasia.");
+        setResult("No winner — every bid was over the budget cap. Losing bids stay secret.");
       } else {
         const idx = clearValues[winnerIndex as Hex] as bigint;
         const amount = clearValues[winningBid as Hex] as bigint;
@@ -235,11 +235,11 @@ export default function App() {
           functionName: "bidders",
           args: [idx],
         });
-        setResult(`Pemenang: ${winner} dengan bid ${amount.toString()} USDT. Bid lain tidak pernah dibuka.`);
+        setResult(`Winner: ${winner} with a bid of ${amount.toString()} USDT. No other bid was ever opened.`);
       }
       setStatus("");
     } catch (e) {
-      setStatus(`Reveal gagal: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Reveal failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -260,16 +260,16 @@ export default function App() {
       const values = await sdk.decryption.decryptValues([
         { encryptedValue: handle as Hex, contractAddress: contract },
       ]);
-      setMyBidClear(`Bid kamu: ${String(values[handle as Hex])} USDT (hanya kamu yang bisa melihat ini)`);
+      setMyBidClear(`Your bid: ${String(values[handle as Hex])} USDT (only you can see this)`);
     } catch (e) {
-      setStatus(`Decrypt gagal: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`Decrypt failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
   }
 
   const deadlineText = tender
-    ? new Date(Number(tender.deadline) * 1000).toLocaleString("id-ID")
+    ? new Date(Number(tender.deadline) * 1000).toLocaleString("en-US")
     : "—";
   const isOwner = account && tender && account.toLowerCase() === tender.owner.toLowerCase();
 
@@ -286,15 +286,15 @@ export default function App() {
         <div className="badge">BNB Chain Privacy Hackathon · Zama Track · BSC Testnet</div>
         <h1><span className="blind">Blind</span>Bid</h1>
         <p className="tagline">
-          Sealed-bid procurement untuk DAO &amp; tim. Bid terenkripsi FHE, pemenang dipilih
-          kontrak di atas ciphertext — <strong>bid yang kalah tidak pernah dibuka, oleh siapa pun.</strong>
+          Sealed-bid procurement for DAOs and teams. Bids are FHE-encrypted and the winner is
+          selected on ciphertext — <strong>losing bids are never opened, by anyone.</strong>
         </p>
         <button className="primary" onClick={connect} disabled={busy}>
           {account ? `Connected ${short(account)}` : "Connect Wallet"}
         </button>
       </header>
 
-      <div className="proof" aria-label="Bukti onchain">
+      <div className="proof" aria-label="On-chain proof">
         <span>proof contract <b>0x7dfd…f4F</b></span>
         <span>bids <span className="redacted">800</span> <b className="amber">650 winner</b> <span className="redacted">5000</span></span>
         <span>finalize tx <b>0x31de…0ab</b></span>
@@ -304,11 +304,11 @@ export default function App() {
       <section className="card">
         <h2><span className="step">01</span>Tender</h2>
         <label>
-          Alamat kontrak BlindBid (BSC testnet)
+          BlindBid contract address (BSC testnet)
           <input
             value={contractInput}
             onChange={(e) => setContractInput(e.target.value.trim())}
-            placeholder="0x… (setelah deploy)"
+            placeholder="0x… (after deploy)"
             spellCheck={false}
           />
         </label>
@@ -322,8 +322,8 @@ export default function App() {
           </div>
         ) : (
           <p className="muted">
-            Belum ada kontrak terhubung. Deploy BlindBid ke BSC testnet, tempel alamatnya di
-            atas — atau set <code>VITE_BLINDBID_ADDRESS</code>.
+            No contract connected yet. Deploy BlindBid to BSC testnet and paste its address
+            above — or set <code>VITE_BLINDBID_ADDRESS</code>.
           </p>
         )}
         <button onClick={refresh} disabled={busy || !contract}>Refresh</button>
@@ -332,9 +332,9 @@ export default function App() {
       <section className="card">
         <h2><span className="step">02</span>Submit Sealed Bid</h2>
         <p className="muted">
-          Nominal dienkripsi di browsermu dengan Zama FHE. Yang masuk onchain hanya
-          ciphertext + proof. Satu bid per alamat; bid di atas budget cap otomatis
-          terdiskualifikasi tanpa terungkap.
+          Your amount is encrypted in your browser with Zama FHE. Only ciphertext + proof
+          go on-chain. One bid per address; bids over the budget cap are disqualified
+          without ever being revealed.
         </p>
         <div className="row">
           <input
@@ -349,7 +349,7 @@ export default function App() {
           </button>
         </div>
         <button onClick={decryptMine} disabled={busy || !contract || !account}>
-          Decrypt bid saya
+          Decrypt my bid
         </button>
         {myBidClear && <p className="ok">{myBidClear}</p>}
       </section>
@@ -357,9 +357,9 @@ export default function App() {
       <section className="card">
         <h2><span className="step">03</span>Finalize &amp; Reveal</h2>
         <p className="muted">
-          Setelah deadline, owner memfinalisasi. Kontrak menghitung bid terendah yang sah
-          sepenuhnya di atas data terenkripsi. Hanya nominal pemenang + identitas pemenang
-          yang dibuka publik.
+          After the deadline, the owner finalizes. The contract computes the lowest valid
+          bid entirely over encrypted data. Only the winning amount and the winner are
+          opened publicly.
         </p>
         <div className="row">
           <button onClick={finalize} disabled={busy || !contract || !account || !isOwner}>
@@ -375,11 +375,11 @@ export default function App() {
       {status && <p className="status">{status}</p>}
 
       <footer>
-        <h3>Apa yang rahasia, apa yang terbuka</h3>
+        <h3>What stays secret, what is public</h3>
         <ul>
-          <li><strong>Rahasia:</strong> semua nominal bid; bid kalah selamanya.</li>
-          <li><strong>Terbuka:</strong> alamat bidder, jumlah bid, budget cap, deadline, hasil akhir.</li>
-          <li><strong>Bocor secara desain:</strong> timing transaksi dan partisipasi — bukan nominal.</li>
+          <li><strong>Secret:</strong> every bid amount; losing bids forever.</li>
+          <li><strong>Public:</strong> bidder addresses, bid count, budget cap, deadline, final result.</li>
+          <li><strong>Leaks by design:</strong> transaction timing and participation — never amounts.</li>
         </ul>
       </footer>
     </main>
